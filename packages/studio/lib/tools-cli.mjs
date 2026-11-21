@@ -11,15 +11,40 @@ export function newTool(root,name,{app=null}={}) {
   mkdirSync(dirname(file),{recursive:true});writeFileSync(file,`import { defineTool } from '@homie-rocks/studio/tools';\n\nexport default defineTool<{ message: string }>({\n  name: '${name.replaceAll('-','_')}',\n  description: 'Describe what this tool does and when to use it.',\n  audience: ${app?JSON.stringify({app,role:'staff'}):"'owner'"},\n  annotations: { readOnlyHint: true },\n  inputSchema: { type: 'object', properties: { message: { type: 'string', maxLength: 200 } }, required: ['message'], additionalProperties: false },\n  async handler({ message }, context) {\n    return { message, by: context.caller.id };\n  },\n});\n`);
   return {ok:true,command:'tool new',file,next:'Edit the definition, then homie-studio dev. Call it with homie-studio tool call '+name.replaceAll('-','_')+' --input \'{"message":"Hello"}\' --url http://localhost:8787'};
 }
+/**
+ * A PREVIEW ADDRESS CARRIES ITS OWN CAPABILITY: `/__homie_preview/<token>/…` in the path, or `?homie_preview=<token>`
+ * (managed's preview-access.mjs serves every request under it, and the host rewrites the studio's own links to it).
+ * The token IS the permission, so a tool pointed at one is already allowed in: it needs no bearer, and therefore no
+ * OAuth discovery and no Dynamic Client Registration, which a preview host does not offer — asking for them turned a
+ * check of a preview into `Dynamic Client Registration rejected (HTTP 403)`. It is decided from the ADDRESS's shape,
+ * never from a flag: a flag someone forgets is a check that silently stops checking.
+ * Returns `{ origin, path, token }` (`path` is the base to append `/mcp` to), or null for an ordinary address.
+ */
+export function previewBase(site) {
+  let url;try{url=new URL(String(site));}catch{return null;}
+  const shape=/^\/__homie_preview\/([A-Za-z0-9._~-]{8,})(?:\/|$)/.exec(url.pathname);
+  if(shape)return {origin:url.origin,path:`/__homie_preview/${shape[1]}`,token:shape[1]};
+  const query=url.searchParams.get('homie_preview');
+  if(query&&/^[A-Za-z0-9._~-]{8,}$/.test(query))return {origin:url.origin,path:`/__homie_preview/${query}`,token:query};
+  return null;
+}
+/** The studio's MCP endpoint for an address: a preview keeps its capability in the path, everything else is `/mcp`. */
+export function mcpUrlFor(site) {
+  const preview=previewBase(site);
+  return preview?new URL(`${preview.path}/mcp`,preview.origin):new URL('/mcp',site);
+}
 /** The official SDK owns discovery, registration, PKCE, refresh and issuer checks. */
 export async function connectToolClient(root,site,{publicOnly=false,open=defaultOpen,log=()=>{}}={}) {
   const {Client,StreamableHTTPClientTransport,auth}=await import('mcp-studio-client');
-  const url=new URL('/mcp',site);if(url.protocol!=='https:'&&!['localhost','127.0.0.1','[::1]'].includes(url.hostname))throw new Error('Use HTTPS, or localhost for local development');
+  const url=mcpUrlFor(site);if(url.protocol!=='https:'&&!['localhost','127.0.0.1','[::1]'].includes(url.hostname))throw new Error('Use HTTPS, or localhost for local development');
   const client=new Client({name:'Homie studio tool CLI',version:'1.0.0'});
   const fetch=startupFetch({log});
   if(publicOnly){await client.connect(new StreamableHTTPClientTransport(url,{fetch}));return client;}
   const secret=localCredential(root,url);
   if(secret){await client.connect(new StreamableHTTPClientTransport(url,{fetch,requestInit:{headers:{authorization:`Bearer ${secret}`}}}));return client;}
+  // A token-scoped preview is its own capability (previewBase): connect at its own path, with no bearer and no
+  // OAuth at all. Registration here would ask a host that only answers reads, and refuse before the check began.
+  if(previewBase(site)){log('Preview address: its token is the permission, so no OAuth registration.');await client.connect(new StreamableHTTPClientTransport(url,{fetch}));return client;}
   const file=join(root,'.studio','mcp',Buffer.from(url.origin).toString('base64url')+'.json');
   let state={};try{state=JSON.parse(readFileSync(file,'utf8'));}catch{}
   // Credentials without an issuer predate the SDK's OAuth binding fix; reconnect safely.
