@@ -78,7 +78,9 @@ var Card = (function () {
   // An answer's own words, for a card that has nothing of its own to draw from it: short enough to stay a card.
   function words(r) {
     var j = r && r.structuredContent;
-    if (j && j.kind === 'job' && j.label) return j.label + (j.state === 'running' ? ' is still running (' + (j.seconds || 0) + ' s so far). Ask again in a moment.' : ': ' + (j.state || 'done') + '.');
+    if (j && j.kind === 'job' && j.label) return j.label + (j.state === 'running'
+      ? ' is still running (' + (j.seconds || 0) + ' s so far). Ask again in a moment.'
+      : j.state ? ': ' + j.state + '.' : '.');
     var t = textOf(r).trim(); return t.length > 1500 ? t.slice(0, 1500).replace(/\s+\S*$/, '') + ' …' : t;
   }
   function render() {
@@ -92,7 +94,12 @@ var Card = (function () {
       if (!card) {
         card = el('main', 'card');
         if (S.result && S.result.isError) add(card, top(spec.label, pill('Not done', 'bad')), el('p', 'note bad', textOf(S.result) || 'That did not work.'));
-        else if (S.result) add(card, top(spec.label), el('p', 'note words', words(S.result) || 'Done.'));
+        else if (S.result) {
+          // No words of its own is not a finished thing: the card's own words for silence, or nothing at all.
+          var w = words(S.result) || spec.empty;
+          if (w) add(card, top(spec.label), el('p', 'note words', w));
+          else add(card, top(spec.label));
+        }
         else add(card, top(spec.label, pill('Loading', 'live', true)), el('div', 'skel'), el('div', 'skel'));
       }
     } else {
