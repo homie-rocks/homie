@@ -8,7 +8,9 @@
 # starts and prints its version), checks packaging, then publishes each package whose package.json version is not on npm yet, in dependency order
 # (scripts/publish.mjs). Versions already on npm are skipped, so re-running a release
 # is safe. A studio version with no section in CHANGELOG.md is refused before anything
-# is published. Tests do not run here: the merge queue (homie-prod-ci) checks every change
+# is published. Tests do not run here except the card-words parity check (packages/studio/test/parity-card-words.test.mjs:
+# black-box, offline, about a second), which guards a word a guest reads and is cheap enough to run at the release
+# itself: the merge queue (homie-prod-ci) checks every change
 # before it reaches main, and the heavier suites run there or locally. The tag's GitHub release gets that section as its notes. A package
 # that is not on npm at all is published once by a maintainer
 # (scripts/first-publish.sh), because trusted publishing only adds versions.
@@ -63,6 +65,8 @@ jobs:
         run: node scripts/changelog.mjs --check
       - name: What goes out
         run: node scripts/publish.mjs --check
+      - name: A card with no words never says "Done."
+        run: node --test packages/studio/test/parity-card-words.test.mjs
       - name: Publish
         env:
           HOMIE_CHECKED_SHA: ${{ github.sha }}

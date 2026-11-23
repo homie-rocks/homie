@@ -17,6 +17,20 @@ To bring a studio up to date, tell Claude: "Upgrade my studio to the newest Homi
 `npx -y @homie-rocks/studio@latest upgrade`, which shows what's new since the version your studio pins (from this
 file) and what the upgrade would change, and changes nothing until you agree.
 
+## [0.58.31] - Unreleased
+
+<!-- pending-release: renumber before publishing -->
+
+**Plugin 0.58.16**
+
+A card with nothing to say no longer says "Done."
+
+### Fixed
+
+- A card whose tool answered with no words of its own now shows the card's name and nothing else, instead of "Done."
+  A job that has not reported a state does not read as finished either. A card may still supply its own words for
+  that case, so an approval card says what it is waiting for.
+
 ## [0.58.30] - 2026-10-31
 
 **Plugin 0.58.16**
