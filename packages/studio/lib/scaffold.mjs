@@ -766,8 +766,9 @@ export function studioFiles({ name, slug, homie, template = false, kind = 'game'
     name, slug,
     // The name this studio was defaulted to when nobody named it ("My Studio"): a studio may be born unnamed,
     // but it may not go public unnamed. The field holds the VALUE that was defaulted, not a flag, and the
-    // build emits `nameDefault: true` in the manifest only while `name` still equals it — so any rename
-    // clears it, including a plain edit of studio.json by the person's AI, and no rename path has to remember to.
+    // build carries it into the manifest only while `name` still equals it — so any rename clears it, including
+    // a plain edit of studio.json by the person's AI, and no rename path has to remember to. A reader refuses to
+    // list the studio while the manifest's `name === nameDefault`.
     ...(typeof nameDefault === 'string' && nameDefault.trim() ? { nameDefault } : {}),
     ...(kind !== 'game' ? { kind } : {}),
     // A copy of the public template (Deploy to Cloudflare) until `homie-studio setup attach` names it for real:
