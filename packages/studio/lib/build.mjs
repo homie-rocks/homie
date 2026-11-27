@@ -701,14 +701,14 @@ async function buildInto(dist, { esbuild, studio, shop, live, games, before, typ
     studio: {
       ...(studio.concept===true?{concept:true}:{}),
       name: studio.name, slug: studio.slug, version: STUDIO_VERSION, ...(studio.kind ? { kind: studio.kind } : {}),
-      // Still carrying the name the scaffold defaulted to (studio.json `nameDefault` holds that very name)? The
-      // catalogue keeps it as that string — it is data, and the served manifest is the one place that decides — and
-      // worker/routes.mjs carries it into /.well-known/homie-studio.json while the name it serves still equals it
-      // (a reader refuses while `name === nameDefault`). A studio may be born unnamed, but it may not go public
-      // unnamed. Any rename — by the person's AI editing studio.json, by fork, by hand — changes `name`, so this
-      // stops matching by itself: there is nothing to clear, and no rename path to forget. Absent means unnamed was
-      // never the case, so older studios are unaffected.
-      ...(typeof studio.nameDefault === 'string' && studio.name === studio.nameDefault ? { nameDefault: studio.nameDefault } : {}),
+      // The name this studio was defaulted to when nobody named it ("My Studio"). A studio may be born unnamed, but
+      // it may not go public unnamed: the field is carried as data all the way to the served manifest
+      // (worker/routes.mjs), and the one comparison is the reader's, normalized — `name` equals `nameDefault` after
+      // NFC and whitespace collapsing means still unnamed. Nothing clears it and nothing has to: a rename changes
+      // `name`, so the two stop matching. The comparison lives in the reader and nowhere else on purpose — a copy
+      // here would be a second, subtly different rule that could keep the key away from a reader that would have
+      // refused. Absent means the scaffold never applied a fallback, so older studios are unaffected.
+      ...(typeof studio.nameDefault === 'string' && studio.nameDefault.trim() ? { nameDefault: studio.nameDefault } : {}),
       ...(typeof studio.tagline === 'string' && studio.tagline.trim() ? { tagline: studio.tagline.trim().slice(0, 140) } : {}),
       theme,
       // studio.json "site": { "schema": { … } }: the owner's own schema.org properties on the studio (sameAs, …).

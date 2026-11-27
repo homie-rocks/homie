@@ -122,10 +122,11 @@ export default async function route(request, env, ctx) {
       slug: cat.studio?.slug ?? null,
       // The studio was never named: the scaffold's placeholder is still what it calls itself, so the directory must
       // not list it — a studio may be born unnamed, but it may not go public unnamed. `nameDefault` carries the
-      // placeholder's own value (studio.json), never a flag: a reader refuses while `name === nameDefault`, and any
-      // rename changes `name`, so it clears by itself with no rename path to forget. Absent means unnamed was never
-      // the case, so every older studio is unaffected.
-      ...(typeof cat.studio?.nameDefault === 'string' && (cat.studio.name ?? env.STUDIO_NAME) === cat.studio.nameDefault ? { nameDefault: cat.studio.nameDefault } : {}),
+      // placeholder's own value (studio.json), never a flag. Carried whenever it is there, and compared by the
+      // reader alone, normalized (NFC, whitespace collapsed, trimmed): `name` still equalling it is what refuses.
+      // One comparison, in one place — a copy here would be a second rule that could drift from the reader's and
+      // silently list a studio it would have refused. Absent means no fallback was ever applied.
+      ...(typeof cat.studio?.nameDefault === 'string' ? { nameDefault: cat.studio.nameDefault } : {}),
       ...(cat.studio?.tagline ? { tagline: cat.studio.tagline } : {}),
       site: url.origin,
       studio: cat.studio?.version ?? null,
