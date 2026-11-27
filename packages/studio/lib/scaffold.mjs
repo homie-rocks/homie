@@ -760,10 +760,15 @@ art/**/raw/
 `;
 
 /** Every file a new studio gets, relative to its folder. */
-export function studioFiles({ name, slug, homie, template = false, kind = 'game' }) {
+export function studioFiles({ name, slug, homie, template = false, kind = 'game', nameDefault = null }) {
   const worker = slug;
   const studio = {
     name, slug,
+    // The name this studio was defaulted to when nobody named it ("My Studio"): a studio may be born unnamed,
+    // but it may not go public unnamed. The field holds the VALUE that was defaulted, not a flag, and the
+    // build emits `nameDefault: true` in the manifest only while `name` still equals it — so any rename
+    // clears it, including a plain edit of studio.json by the person's AI, and no rename path has to remember to.
+    ...(typeof nameDefault === 'string' && nameDefault.trim() ? { nameDefault } : {}),
     ...(kind !== 'game' ? { kind } : {}),
     // A copy of the public template (Deploy to Cloudflare) until `homie-studio setup attach` names it for real:
     // meanwhile its site shows the name the person typed in Cloudflare's form (STUDIO_NAME).
@@ -1140,7 +1145,7 @@ function insideGit(dir) {
   try { return execFileSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() === 'true'; } catch { return false; }
 }
 
-export function newStudio(folder, { name, homie, slug: askedSlug, install = true, template = false, kind = 'game' } = {}) {
+export function newStudio(folder, { name, homie, slug: askedSlug, install = true, template = false, kind = 'game', nameDefault = null } = {}) {
   if (typeof folder !== 'string' || !folder.trim()) throw new Error('name the folder for the new studio, e.g. `homie-studio new ~/studios/night-owls --name "Night Owls"`. Nothing was written.');
   if (!name || !String(name).trim()) throw new Error('give the studio a name: --name "Night Owls". Nothing was written.');
   const dir = resolve(folder.replace(/^~(?=\/|$)/, homedir()));
@@ -1157,7 +1162,7 @@ export function newStudio(folder, { name, homie, slug: askedSlug, install = true
     if (entries.length && !resume) throw new Error(`${real} is not empty (${entries.slice(0, 5).join(', ')}${entries.length > 5 ? ', …' : ''}). A new studio goes in a new or empty folder. Nothing was written.`);
   }
   const slug = slugify(askedSlug || name);
-  const files = studioFiles({ name: String(name).trim(), slug, homie: homie ?? null, template, kind });
+  const files = studioFiles({ name: String(name).trim(), slug, homie: homie ?? null, template, kind, nameDefault });
   mkdirSync(dir, { recursive: true });
   const wrote = [];
   for (const [rel, content] of Object.entries(files)) {

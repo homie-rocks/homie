@@ -881,7 +881,10 @@ export function toolDefs(ctx, avail = {}) {
       inputSchema: { type: 'object', properties: { name: str('The studio\'s name, e.g. "Night Owls"'), kind: { type: 'string', enum: ['game', 'business', 'cause', 'app'], description: 'Use business or cause for customer apps' }, folder: str('Optional: the folder name inside the studios folder (default: from the name)') } },
       annotations: { title: 'Make a studio', ...RW }, _meta: ui(UI.setup),
       run: async (a) => {
-        const name = String(a.name ?? '').trim().slice(0, 60) || 'My Studio';
+        // Nobody named it: the studio is born unnamed under a placeholder, and records that it was (studio.json
+        // `nameDefault`, the placeholder's own value). Setup never blocks on a question; going public does.
+        const given = String(a.name ?? '').trim().slice(0, 60);
+        const name = given || 'My Studio';
         if (!ctx.studiosDir) return fail('no studios folder is set: in Claude, Settings > Extensions > Homie, choose the folder your studios live in');
         mkdirSync(ctx.studiosDir, { recursive: true });
         const folder = a.folder ? String(a.folder).trim() : slugify(name);
@@ -896,7 +899,7 @@ export function toolDefs(ctx, avail = {}) {
         let at = dir;
         if (existsSync(at) && readdirSync(at).some((f) => !['.DS_Store', '.git'].includes(f)) && !existsSync(join(at, 'studio.json'))) at = `${dir}-studio`;
         let made;
-        try { made = newStudio(at, { name, kind: a.kind ?? 'game', install: false }); } catch (error) { return fail(error.message); }
+        try { made = newStudio(at, { name, kind: a.kind ?? 'game', install: false, nameDefault: given ? null : name }); } catch (error) { return fail(error.message); }
         ctx.current = made.dir;
         ctx.note(made.dir).earlier = earlier.map((e) => e.path);
         let install = null;

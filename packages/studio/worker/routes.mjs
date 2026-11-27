@@ -120,6 +120,11 @@ export default async function route(request, env, ctx) {
       toolkit: STUDIO_BUILD,
       name: cat.studio?.name ?? env.STUDIO_NAME ?? 'Studio',
       slug: cat.studio?.slug ?? null,
+      // The studio was never named: the scaffold's placeholder is still what it calls itself, so the directory must
+      // not list it — a studio may be born unnamed, but it may not go public unnamed. `nameDefault` holds the
+      // placeholder's own value (studio.json), never a flag: any rename changes `name`, so this goes false by itself
+      // and no rename path has to clear it. Absent means false, so every older studio is unaffected.
+      ...(typeof cat.studio?.nameDefault === 'string' && (cat.studio.name ?? env.STUDIO_NAME) === cat.studio.nameDefault ? { nameDefault: true } : {}),
       ...(cat.studio?.tagline ? { tagline: cat.studio.tagline } : {}),
       site: url.origin,
       studio: cat.studio?.version ?? null,
