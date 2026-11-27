@@ -49,7 +49,24 @@ export const APP_SHELL_JS = String.raw`(function () {
   }
   function context() {var room=new URLSearchParams(location.search).get('room');return {app:boot.game,origin:location.origin,url:location.origin+'/'+boot.game+'/open'+(room&&/^[A-Za-z0-9_-]{1,32}$/.test(room)?'?room='+encodeURIComponent(room):''),presence:presence,now:clock};}
   function sendContext(){frame?.contentWindow?.postMessage({type:'homie-app-context',context:context()},'*');}
-  var delay=5000,stopped=false,renewTimer=null;
+  var delay=5000,stopped=false,renewTimer=null,steadyTimer=null,failed=0,opened=false;
+  // A socket that opens and closes at once is not healthy: the backoff starts over only after it has stayed open this
+  // long. Two failed handshakes in a row are said on the page, and a wall screen says it in words rather than retrying
+  // silently twice a minute (a refused handshake closes 1006, which is not a reason to stop).
+  var STEADY=20000,SAY_AFTER=2;
+  function say(state,why,retryIn){
+    var shell=window.__shell||(window.__shell={});
+    shell.live={state:state,why:why||'',attempts:failed,retryIn:retryIn||0,at:Date.now()};
+    try{document.documentElement.setAttribute('data-live',state);}catch(e){}
+    try{if(typeof CustomEvent==='function'&&typeof dispatchEvent==='function')dispatchEvent(new CustomEvent('homie-live',{detail:shell.live}));}catch(e){}
+    try{
+      var el=document.getElementById('homie-live');
+      if(state!=='reconnecting'){if(el&&el.parentNode)el.parentNode.removeChild(el);return;}
+      if(failed<SAY_AFTER)return;
+      if(!el){el=document.createElement('div');el.id='homie-live';el.setAttribute('role','status');el.style.cssText='position:fixed;left:12px;bottom:12px;z-index:2147483647;pointer-events:none;max-width:70vw;padding:6px 10px;border-radius:999px;background:rgba(16,21,28,.86);color:#fff;font:13px system-ui;box-shadow:0 2px 10px rgba(0,0,0,.3)';document.body.appendChild(el);}
+      el.textContent='Reconnecting\u2026 retrying in '+Math.round((retryIn||delay)/1000)+'s';
+    }catch(e){}
+  }
   function connect(){
     if(stopped)return;
     try{if(live){live.onclose=null;live.close();}}catch(e){}
@@ -57,14 +74,15 @@ export const APP_SHELL_JS = String.raw`(function () {
     var origin=boot.site||location.origin||'';
     var http=(origin?origin:'')+'/'+boot.game+'/api/app/live?'+q;
     // A hibernating socket. An idle page does not poll this object. The role cookie is renewed by an ordinary request.
+    opened=false;
     live=new WebSocket(/^https?:/.test(http)?http.replace(/^http/,'ws'):http);
-    live.onopen=function(){delay=5000;};
+    live.onopen=function(){opened=true;failed=0;say('online','open');if(typeof setTimeout==='function'){if(steadyTimer)clearTimeout(steadyTimer);steadyTimer=setTimeout(function(){delay=5000;},STEADY);}};
     live.onmessage=function(e){var value=JSON.parse(e.data);if(presence!==value.presence){presence=value.presence;sendContext();}if(value.collections?.length){share({invalidate:true});Promise.allSettled([...pending.values()]).then(function(){share({invalidate:true});frame?.contentWindow?.postMessage({type:'homie-app-changed',collections:value.collections},'*');});}};
-    live.onclose=function(e){if(stopped||(e&&e.code===4403))return;if(typeof setTimeout==='function'){setTimeout(connect,delay);delay=Math.min(delay*2,120000);}};
+    live.onclose=function(e){if(steadyTimer){clearTimeout(steadyTimer);steadyTimer=null;}if(stopped)return;if(e&&e.code===4403){say('closed','role');return;}failed++;if(typeof setTimeout==='function'){var wait=Math.round(delay*(0.8+Math.random()*0.4));say('reconnecting',opened?'lost':'handshake',wait);setTimeout(connect,wait);delay=Math.min(delay*2,120000);}};
     if(!renewTimer&&typeof setInterval==='function')renewTimer=setInterval(function(){fetch((boot.site||'')+'/'+boot.game+'/api/app/live?renew=1&'+query()).catch(function(){});},240000);
   }
   window.homieApp=Object.freeze({get context(){return context();},setTestClock:function(value){if(!boot.test)throw new Error('Local proof session required');if(value!==null&&!Number.isFinite(value))throw new Error('Invalid clock');clock=value;sendContext();}});
-  addEventListener('pagehide',function(){stopped=true;if(renewTimer)clearInterval(renewTimer);try{live&&live.close();}catch(e){}});
+  addEventListener('pagehide',function(){stopped=true;if(renewTimer)clearInterval(renewTimer);if(steadyTimer)clearTimeout(steadyTimer);try{live&&live.close();}catch(e){}});
   addEventListener('message', async function (e) {
     var m = e.data;
     if(frame&&e.source===frame.contentWindow&&m?.type==='homie-app-context'){sendContext();return;}
