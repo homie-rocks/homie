@@ -43,7 +43,9 @@
     "pending": "Recorded",
     "thanks": "Thank you \u2014 the wall is up to date.",
     "live": "Together \u00b7 live",
-    "reconnecting": "Reconnecting\u2026"
+    "reconnecting": "Reconnecting\u2026",
+    "alone": "Offline \u00b7 retrying",
+    "closed": "Not connected"
   },
   "parts": [],
   "netplay": {

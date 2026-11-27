@@ -62,9 +62,18 @@ action.onclick = async () => {
   if (!opened) shop.open(item.id);
  } finally { busy = false; paint(); }
 };
-// The link word is painted the moment the link changes, and before the catalog is asked for: a gift page whose
-// network is down must say so, not sit on "Connecting" while a fetch it cannot finish is still out.
-const linkWord = () => { $('#connection').textContent = room.net.link === 'online' ? app.words.live : app.words.reconnecting; };
+// The link word is the app's own, and it changes: painted when the link changes and before the catalog is asked for,
+// because a gift page whose network is down must say so rather than sit on one word. The states are netplay's
+// (`netplay/netplay.ts:169`): `alone` is a room that never answered while the page keeps knocking, `closed` is a relay
+// that refused for good and nothing is knocking — the one word that must not promise a retry.
+const words = app.words as Record<string, string>;
+const linkWord = (e?: { state?: string }) => {
+ const state = e?.state ?? room.net.link;
+ $('#connection').textContent = state === 'online' ? words.live
+  : state === 'closed' ? (words.closed ?? 'Not connected')
+  : state === 'alone' ? (words.alone ?? words.reconnecting)
+  : words.reconnecting;
+};
 async function refresh() {
  linkWord();
  catalog = await shop.catalog(); options();
