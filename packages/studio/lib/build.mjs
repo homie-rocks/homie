@@ -701,11 +701,13 @@ async function buildInto(dist, { esbuild, studio, shop, live, games, before, typ
     studio: {
       ...(studio.concept===true?{concept:true}:{}),
       name: studio.name, slug: studio.slug, version: STUDIO_VERSION, ...(studio.kind ? { kind: studio.kind } : {}),
-      // Still carrying the name the scaffold defaulted to (studio.json `nameDefault` holds that very name)? Then the
-      // directory may not list it: a studio may be born unnamed, but it may not go public unnamed. Any rename — by
-      // the person's AI editing studio.json, by fork, by hand — changes `name`, so this stops being true by itself:
-      // there is nothing to clear, and no rename path to forget. Absent means false, so older studios are unaffected.
-      ...(typeof studio.nameDefault === 'string' && studio.name === studio.nameDefault ? { nameDefault: true } : {}),
+      // Still carrying the name the scaffold defaulted to (studio.json `nameDefault` holds that very name)? The
+      // catalogue keeps it as that string — it is data, and the served manifest is the one place that decides — and
+      // worker/routes.mjs turns it into `nameDefault: true` in /.well-known/homie-studio.json while the name it serves
+      // still equals it. A studio may be born unnamed, but it may not go public unnamed. Any rename — by the person's
+      // AI editing studio.json, by fork, by hand — changes `name`, so this stops being true by itself: there is
+      // nothing to clear, and no rename path to forget. Absent means false, so older studios are unaffected.
+      ...(typeof studio.nameDefault === 'string' && studio.name === studio.nameDefault ? { nameDefault: studio.nameDefault } : {}),
       ...(typeof studio.tagline === 'string' && studio.tagline.trim() ? { tagline: studio.tagline.trim().slice(0, 140) } : {}),
       theme,
       // studio.json "site": { "schema": { … } }: the owner's own schema.org properties on the studio (sameAs, …).
