@@ -62,11 +62,15 @@ action.onclick = async () => {
   if (!opened) shop.open(item.id);
  } finally { busy = false; paint(); }
 };
+// The link word is painted the moment the link changes, and before the catalog is asked for: a gift page whose
+// network is down must say so, not sit on "Connecting" while a fetch it cannot finish is still out.
+const linkWord = () => { $('#connection').textContent = room.net.link === 'online' ? app.words.live : app.words.reconnecting; };
 async function refresh() {
+ linkWord();
  catalog = await shop.catalog(); options();
  $('#status').textContent = wall ? 'Join on your phone to choose a one-time or monthly gift.' : catalog.open ? 'Monthly gifts renew until you cancel through Stripe. Manage your gifts using the link below.' : 'Preview — giving is unavailable until the organisation connects Stripe.';
- $('#connection').textContent = room.net.link === 'online' ? 'Together · live' : 'Connecting…';
  room.net.playable();
 }
+room.net.on('link', linkWord);
 shop.on('closed', () => { void refresh(); });
 void refresh();
