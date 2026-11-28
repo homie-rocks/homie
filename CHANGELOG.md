@@ -17,6 +17,19 @@ To bring a studio up to date, tell Claude: "Upgrade my studio to the newest Homi
 `npx -y @homie-rocks/studio@latest upgrade`, which shows what's new since the version your studio pins (from this
 file) and what the upgrade would change, and changes nothing until you agree.
 
+## [0.58.32] - 2026-11-28
+
+**Plugin 0.58.16**
+
+A studio still wearing its setup name is told so before it publishes, not after the directory turns it away.
+
+### Fixed
+
+- Publishing stops before anything is sent when the studio's `name` is still the placeholder it was made with, and says
+  what to do about it: give the studio its own name in `studio.json` (any rename clears this by itself), or delete
+  `nameDefault` if that placeholder really is the name. The directory already refused such a studio; the toolkit now
+  catches it on your machine, so no claim goes out only to be turned away.
+
 ## [0.58.31] - 2026-11-28
 
 **Plugin 0.58.16**
