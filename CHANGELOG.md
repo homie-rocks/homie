@@ -17,9 +17,7 @@ To bring a studio up to date, tell Claude: "Upgrade my studio to the newest Homi
 `npx -y @homie-rocks/studio@latest upgrade`, which shows what's new since the version your studio pins (from this
 file) and what the upgrade would change, and changes nothing until you agree.
 
-## [0.58.31] - Unreleased
-
-<!-- pending-release: renumber before publishing -->
+## [0.58.31] - 2026-11-28
 
 **Plugin 0.58.16**
 
@@ -30,7 +28,6 @@ A card with nothing to say no longer says "Done."
 - A card whose tool answered with no words of its own now shows the card's name and nothing else, instead of "Done."
   A job that has not reported a state does not read as finished either. A card may still supply its own words for
   that case, so an approval card says what it is waiting for.
-
 - `studio_deploy` and `studio_run` now carry `destructiveHint: true`, because they can replace what is live and
   overwrite or remove what a studio already has. A host in its `destructive` approval mode asks before them; `auto`
   still asks for nothing and `changes` still asks for every write. `studio_install`, `build` and `game_make` stay
