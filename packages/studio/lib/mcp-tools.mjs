@@ -923,6 +923,8 @@ export function toolDefs(ctx, avail = {}) {
       name: 'studio_install', title: 'Install the studio\'s dependencies',
       description: 'npm install in the studio: its pinned toolkit and Wrangler, and anything its package.json gained (after an upgrade, a new pin, or a library a game needs). Runs in the background; studio_job follows it.',
       inputSchema: { type: 'object', properties: { ...STUDIO_ARG } },
+      // Not destructive: npm install rewrites node_modules to what the studio's package.json already names, and moves the
+      // pinned toolkit only to the version that file names. It removes nothing the owner wrote.
       annotations: { title: 'Install dependencies', readOnlyHint: false, destructiveHint: false, openWorldHint: true },
       run: async (a) => {
         const root = ctx.root(a.studio);
@@ -1085,6 +1087,7 @@ export function toolDefs(ctx, avail = {}) {
       name: 'build', title: 'Build the site',
       description: 'Bundle every game or app and the site into site/dist. Rules builds run strict types, the guard and deterministic generated play. quick:true skips generated play and snapshot smoke checks for local iteration; full build before release. Read full diagnostics and repair the named handler; info lines do not fail. Never bypass checks or switch to browser hosting to escape a failure. A running preview shows the new build on reload.',
       inputSchema: { type: 'object', properties: { game: str('Optional: only this game'), quick:{type:'boolean'}, ...STUDIO_ARG } },
+      // Not destructive: it writes site/dist, which is generated output; the studio's source is only read.
       annotations: { title: 'Build', ...RW },
       run: async (a) => {
         const root = ctx.root(a.studio);
@@ -1232,7 +1235,9 @@ export function toolDefs(ctx, avail = {}) {
       name: 'studio_deploy', title: 'Put the studio online',
       description: 'Put the studio\'s site online on the studio\'s OWN Cloudflare account: one Worker (with its Durable Objects and two Queues) and one D1 database, with its own resources. Call it with plan: true first and tell the person in two or three lines what it creates and costs. If Cloudflare is not signed in, cloudflare_login opens it in their browser to approve once. Runs in the background with the build card.',
       inputSchema: { type: 'object', properties: { plan: { type: 'boolean', description: 'Only say what it will create and what it costs; change nothing' }, ownRoute: { type: 'boolean', description: 'Only after the plan or a deploy warned that another site\'s route on the studio\'s custom domain covers its hostname, and the person agreed: add the studio\'s own exact-host route (the one line the warning gives) and deploy. It never edits or removes any other route' }, ...STUDIO_ARG } },
-      annotations: { title: 'Put the studio online', readOnlyHint: false, destructiveHint: false, openWorldHint: true }, _meta: ui(UI.build),
+      // Destructive: it writes the studio's live Worker, its D1 (schema and migrations), its Queues and its routes, and
+      // replaces what is live now. `plan: true` changes nothing, but an annotation describes the tool, not the argument.
+      annotations: { title: 'Put the studio online', readOnlyHint: false, destructiveHint: true, openWorldHint: true }, _meta: ui(UI.build),
       run: async (a) => {
         const root = ctx.root(a.studio);
         const need = needsInstall(ctx, root); if (need) return need;
@@ -1388,7 +1393,10 @@ export function toolDefs(ctx, avail = {}) {
       name: 'studio_run', title: 'Run a studio command',
       description: 'Any other homie-studio command in the studio, by its words (the guides name them): e.g. ["progress","stage","plan","done","--note","…"], ["progress","spend","0.40","--what","a cover"], ["look"], ["stats"], ["codex","link","<id>"], ["port","check","<id>","--url","…"], ["shoot","<id>","--preview"], ["build","--types"], ["assets","use","<id>","<asset>","unused"], ["upgrade"], ["storage","add"]. Runs the studio\'s own pinned toolkit; long commands hand back a job. ["upgrade"] runs with THIS Homie\'s toolkit when the studio pins an older one (that is how a studio moves up to it): it says what is new since the studio\'s version and what would change, and changes nothing; ["upgrade","--apply"] only after the person agrees, then studio_install.',
       inputSchema: { type: 'object', properties: { args: { type: 'array', items: { type: 'string' }, description: 'The command\'s words after `homie-studio`' }, ...STUDIO_ARG }, required: ['args'] },
-      annotations: { title: 'Run a studio command', readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+      // Destructive: this is every other homie-studio command by its words, and some of them overwrite or remove what the
+      // studio already has (`assets use <id> <asset> unused`, `upgrade --apply`, a progress or storage change). A host that
+      // asks before destructive calls should ask here rather than guess from the argument.
+      annotations: { title: 'Run a studio command', readOnlyHint: false, destructiveHint: true, openWorldHint: true },
       run: async (a) => {
         const root = ctx.root(a.studio);
         const args = Array.isArray(a.args) ? a.args.map((x) => String(x)).filter((x) => x !== '--json') : [];
