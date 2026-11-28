@@ -32,6 +32,11 @@ A card with nothing to say no longer says "Done."
   overwrite or remove what a studio already has. A host in its `destructive` approval mode asks before them; `auto`
   still asks for nothing and `changes` still asks for every write. `studio_install`, `build` and `game_make` stay
   non-destructive, and the toolkit's `studio_publish` still only lists the studio in the directory.
+- The message a person meets when `homie-studio` runs outside a studio now names a command that exists. It said
+  `npx homie-studio new <folder> --name "<Studio Name>"`; there is no npm package by that bare name — it resolves only
+  inside a studio, where the scaffold pinned it — so from an empty folder it was a 404. It now prints
+  `npx -y @homie-rocks/studio@0.58.31 new <folder> --name "<Studio Name>"`, the same scoped form and the same version
+  constant the pre-studio `doctor` already printed, so both places a stuck person looks say one thing.
 
 ## [0.58.30] - 2026-10-31
 
