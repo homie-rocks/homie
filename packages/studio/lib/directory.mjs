@@ -95,6 +95,30 @@ function licenceRefusals(root) {
 }
 
 /**
+ * A studio may be born unnamed, but it may not go public unnamed (lib/scaffold.mjs:767-771, lib/build.mjs:704-710,
+ * worker/routes.mjs:123-128). The scaffold records the placeholder's own value in `nameDefault`, and while `name`
+ * still equals it — NFC, whitespace collapsed, trimmed, the normalization those comments name — no name has been
+ * chosen. Those three comments leave the one comparison to "the reader": this is it, because a listing is
+ * assembled here and sent from here, and it reads the studio's own file — no tenant, no account, no directory.
+ * Nothing clears the field: a rename stops the two matching, and a person who means to keep the placeholder deletes
+ * the key, which is the choice made explicitly. Absent means no fallback was ever applied, so older studios are
+ * unaffected.
+ */
+export function unnamedRefusal(studio) {
+  const def = studio?.nameDefault;
+  if (typeof def !== 'string' || !def.trim()) return null;
+  const norm = (s) => String(s ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  if (norm(studio?.name) !== norm(def)) return null;
+  const quoted = JSON.stringify(studio?.name ?? '');
+  return {
+    name: studio?.name ?? null, nameDefault: def,
+    why: `not listed: this studio is still called ${quoted}, the placeholder it was made with, so it would go public unnamed.`
+      + `\n  Give it its own name: edit "name" in studio.json (any rename clears this by itself), then publish again.`
+      + `\n  If ${quoted} is really the name you want, delete the "nameDefault" key: that records the choice, and this check stops.`,
+  };
+}
+
+/**
  * `homie-studio publish --before` and the studio_publish tool's `before: true`, one code path: what a publish would
  * meet, and NOTHING is published. It sends one GET (the directory's own read-only count for this site), never a
  * POST, and writes no file, not even this computer's count. { ok: true, published: false, listed, publishes: {
@@ -107,6 +131,7 @@ export async function publishBefore(root, { homie, site, log = () => {}, fetchFn
   const directory = directoryUrl(homie ?? studio.homie?.directory) ?? 'https://homie.rocks';
   const url = domainOrigin(studio.cloudflare?.domain) || site || siteUrl(root, studio);
   const refused = licenceRefusals(root);
+  const unnamed = unnamedRefusal(studio);
   const parts = partsForListing(root);
   const local = publishesSoFar(root);
   const mine = `this computer has sent ${local.sent} publish${local.sent === 1 ? '' : 'es'} today (UTC)${local.remaining !== null ? `, and the directory said ${local.remaining === 0 ? 'none were' : `${local.remaining} ${local.remaining === 1 ? 'was' : 'were'}`} left after the last one${local.limit !== null ? ` (of ${local.limit} a day)` : ''}` : ''}; a publish from another computer or from the Homie connector is not counted here`;
@@ -125,6 +150,7 @@ export async function publishBefore(root, { homie, site, log = () => {}, fetchFn
       : `Not published. The directory could not be asked how many publishes are left (${why}), so this is only what this computer knows: ${mine}.`;
   const lines = [
     line,
+    ...(unnamed ? [`A publish now would be refused: ${unnamed.why.replace(/^not listed: /, '')}`] : []),
     ...(refused.length ? [`A publish now would be refused: ${refused.length} asset licence problem${refused.length === 1 ? '' : 's'} (${refused.slice(0, 6).map((p) => `${p.game}/${p.asset}: ${p.problem}`).join('; ')}${refused.length > 6 ? '; …' : ''}). homie-studio assets check <id> says how to fix each.`] : []),
     ...partsPlanLines(parts, { at: 'publish' }),
   ];
@@ -134,6 +160,7 @@ export async function publishBefore(root, { homie, site, log = () => {}, fetchFn
     publishes: { remaining: counted ? q.remaining : local.remaining, limit: (counted ? q.limit : null) ?? local.limit, resetsAt: q?.resetsAt ?? null, sentToday: local.sent, from: counted ? 'directory' : 'this computer', line },
     ...(origin && !counted ? { unreached: { why, ...(asked.status !== undefined ? { status: asked.status } : {}) } } : {}),
     ...(refused.length ? { refused } : {}),
+    ...(unnamed ? { unnamed } : {}),
     ...(parts.games.length || parts.sharing.length || parts.why ? { parts } : {}),
     lines,
   };
@@ -147,6 +174,10 @@ export async function publish(root, { homie, site, log = () => {}, fetchFn } = {
   const refused = licenceRefusals(root);
   if (refused.length) return { ok: false, command: 'publish', refused, why: `not listed: ${refused.length} asset licence problem${refused.length === 1 ? '' : 's'}:\n${refused.map((p) => `  ${p.game}/${p.asset}: ${p.problem}${p.fix ? ` (${p.fix})` : ''}`).join('\n')}\nhomie-studio assets check <id> says the same; fix them, deploy, then publish again.` };
   if (!url) return { ok: false, command: 'publish', why: 'this studio has no live site yet: run `npm run deploy` first' };
+  // The reader the scaffold, the build and the Worker all leave the naming comparison to: a listing is assembled
+  // here, so a studio still carrying its placeholder name is refused before anything is sent (never a tenant test).
+  const unnamed = unnamedRefusal(studio);
+  if (unnamed) return { ok: false, command: 'publish', refused: [unnamed], why: unnamed.why };
   // Parts from other studios in the games about to be listed: their licences and credits, and plainly when two
   // cannot be combined, in the same lines the deploy plan gave (lib/parts-build.mjs). Said before anything is sent.
   // It does not stop the listing: the person decides, having been told.
