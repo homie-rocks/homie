@@ -168,16 +168,17 @@ export async function publishBefore(root, { homie, site, log = () => {}, fetchFn
 
 export async function publish(root, { homie, site, log = () => {}, fetchFn } = {}) {
   const studio = readStudio(root);
+  // The reader the scaffold, the build and the Worker all leave the naming comparison to: a listing is assembled
+  // here, so a studio still carrying its placeholder name is refused before anything is sent, and before it is told
+  // to deploy — the name is the thing it can fix without a live site (never a tenant test: it reads studio.json).
+  const unnamed = unnamedRefusal(studio);
+  if (unnamed) return { ok: false, command: 'publish', refused: [unnamed], why: unnamed.why };
   const directory = directoryUrl(homie ?? studio.homie?.directory) ?? 'https://homie.rocks';
   const url = domainOrigin(studio.cloudflare?.domain) || site || siteUrl(root, studio);
   // Licences first: a public game may ship only assets with a licence record that allows it.
   const refused = licenceRefusals(root);
   if (refused.length) return { ok: false, command: 'publish', refused, why: `not listed: ${refused.length} asset licence problem${refused.length === 1 ? '' : 's'}:\n${refused.map((p) => `  ${p.game}/${p.asset}: ${p.problem}${p.fix ? ` (${p.fix})` : ''}`).join('\n')}\nhomie-studio assets check <id> says the same; fix them, deploy, then publish again.` };
   if (!url) return { ok: false, command: 'publish', why: 'this studio has no live site yet: run `npm run deploy` first' };
-  // The reader the scaffold, the build and the Worker all leave the naming comparison to: a listing is assembled
-  // here, so a studio still carrying its placeholder name is refused before anything is sent (never a tenant test).
-  const unnamed = unnamedRefusal(studio);
-  if (unnamed) return { ok: false, command: 'publish', refused: [unnamed], why: unnamed.why };
   // Parts from other studios in the games about to be listed: their licences and credits, and plainly when two
   // cannot be combined, in the same lines the deploy plan gave (lib/parts-build.mjs). Said before anything is sent.
   // It does not stop the listing: the person decides, having been told.
