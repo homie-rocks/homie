@@ -22,7 +22,10 @@ export function findStudio(from = process.cwd()) {
 
 export function requireStudio(from) {
   const root = findStudio(from);
-  if (!root) throw new Error('not inside a studio (no studio.json here or above). Make one: npx homie-studio new <folder> --name "<Studio Name>"');
+  // The bare `npx homie-studio` resolves only INSIDE a studio, where the scaffold pinned the toolkit in
+  // package.json and npx finds node_modules/.bin. Outside one there is no npm package by that name
+  // (`npm view homie-studio` is a 404), so naming it here is the difference between a fix and a loop.
+  if (!root) throw new Error('not inside a studio (no studio.json here or above). Make one: npx -y @homie-rocks/studio@latest new <folder> --name "<Studio Name>"');
   return root;
 }
 
