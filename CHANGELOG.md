@@ -31,6 +31,11 @@ A card with nothing to say no longer says "Done."
   A job that has not reported a state does not read as finished either. A card may still supply its own words for
   that case, so an approval card says what it is waiting for.
 
+- `studio_deploy` and `studio_run` now carry `destructiveHint: true`, because they can replace what is live and
+  overwrite or remove what a studio already has. A host in its `destructive` approval mode asks before them; `auto`
+  still asks for nothing and `changes` still asks for every write. `studio_install`, `build` and `game_make` stay
+  non-destructive, and the toolkit's `studio_publish` still only lists the studio in the directory.
+
 ## [0.58.30] - 2026-10-31
 
 **Plugin 0.58.16**
