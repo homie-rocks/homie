@@ -36,6 +36,12 @@ npx homie-studio lounge                                 # the studio's Lounge: p
 npx homie-studio upgrade                               # what a newer template adds to this studio (--apply to take it)
 ```
 
+Outside a studio the package is `@homie-rocks/studio`, and only that scoped name resolves from npm:
+`npx homie-studio` on its own is an npm `E404`, because there is no package by that bare name. The bare
+form in the lines above works because the studio pinned the toolkit in its own `node_modules` and npx finds
+its bin there (that is why the first line, and every line a stuck message prints, names the package and its
+version in full). Copy the first line as written; the rest go inside the folder it makes.
+
 A new studio has no game: its home page says "First game coming soon" until the first one is made, and
 `homie-studio demo` names a live game on Homie Arcade to try meanwhile. A starter is copied in only when the person
 asks (`game new <id> --from gem-rush`, or `--from ember-vale` for a hero who lasts, with cloud saves).
