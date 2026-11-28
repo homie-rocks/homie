@@ -5,6 +5,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { STUDIO_VERSION } from './version.mjs';
 
 export const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const GAME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -25,7 +26,9 @@ export function requireStudio(from) {
   // The bare `npx homie-studio` resolves only INSIDE a studio, where the scaffold pinned the toolkit in
   // package.json and npx finds node_modules/.bin. Outside one there is no npm package by that name
   // (`npm view homie-studio` is a 404), so naming it here is the difference between a fix and a loop.
-  if (!root) throw new Error('not inside a studio (no studio.json here or above). Make one: npx -y @homie-rocks/studio@latest new <folder> --name "<Studio Name>"');
+  // Same scoped form and same constant as the pre-studio doctor (lib/doctor.mjs:182), so the two surfaces
+  // a stuck person can read give one instruction, not two.
+  if (!root) throw new Error(`not inside a studio (no studio.json here or above). Make one: npx -y @homie-rocks/studio@${STUDIO_VERSION} new <folder> --name "<Studio Name>"`);
   return root;
 }
 
