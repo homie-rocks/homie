@@ -1,0 +1,36 @@
+# The `./space` export
+
+A studio may name its own 3D space in `package.json`:
+
+```json
+{ "exports": { "./space": "./space/src/space.js" } }
+```
+
+The file is resolved from that string and from nothing else — not from a header, not from a filename
+convention. The loader reads `package.json` through the studio's own workspace, strips a leading `./`, and
+refuses an absolute path, an empty segment, or any `..` or dot-prefixed segment; the entry must equal the
+requested path exactly (`managed/src/identity/control.mjs:1295-1307`, read at `bb0a85e2`). A non-owner member of
+a studio may read exactly two files — `package.json` and the one the export names (`:300`) — because the chat
+home loads those two before it draws anything of the studio's own.
+
+## Managed-only, and stated as such
+
+The authoring tool (`studio_space`) and the renderer are **Managed's**. A self-hosted studio built on
+`@homie-rocks/studio` is not owed a writer: declaring the export is the whole of the studio's side of the
+contract. Nothing in this package reads `./space` or ships a tool that writes one — zero occurrences of
+`"./space"` anywhere under `packages/studio`, and 47 tools in `lib/mcp-tools.mjs`, none of them about the space.
+
+If you run your own studio on your own Cloudflare account and want a 3D space, write the file and the export by
+hand. The Managed authoring tool is the convenient path, not a requirement.
+
+## Words
+
+In this package **"room"** means a multiplayer game room — see `docs/rooms-milestone-2-notes.md`,
+`room.view.radiusM`, seats and gates. The chat home's space is **"the 3D space"** or **"the `./space` export"**,
+never "the room".
+
+## Provenance
+
+The loader above was read at source. The code that *draws* the space is cited by that comment as
+`box room3d/studio-code.ts:75-86` and was **not** read here (that clone's main could not be checked out), so the
+drawing side is cited, not verified.
