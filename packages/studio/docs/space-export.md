@@ -23,6 +23,13 @@ contract. Nothing in this package reads `./space` or ships a tool that writes on
 If you run your own studio on your own Cloudflare account and want a 3D space, write the file and the export by
 hand. The Managed authoring tool is the convenient path, not a requirement.
 
+## A space that exists is the owner's
+
+Whoever wrote a `space/` owns it. A folder holding some of the starter files and not the rest is an unfinished
+space, not an empty one: the Managed authoring tool refuses to top it up and names what is present and what is
+missing, and nothing in this package writes into a space at all. Finish it by hand, or delete it and start
+again — those are the two honest options, and neither is silent.
+
 ## Words
 
 In this package **"room"** means a multiplayer game room — see `docs/rooms-milestone-2-notes.md`,
