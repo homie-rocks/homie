@@ -3,7 +3,7 @@
   "slug": "my-studio",
   "template": true,
   "homie": {
-    "studio": "0.58.30",
+    "studio": "0.58.34",
     "directory": null
   },
   "cloudflare": {

@@ -17,9 +17,9 @@ To bring a studio up to date, tell Claude: "Upgrade my studio to the newest Homi
 `npx -y @homie-rocks/studio@latest upgrade`, which shows what's new since the version your studio pins (from this
 file) and what the upgrade would change, and changes nothing until you agree.
 
-## [0.58.33] - 2026-12-03
+## [0.58.34] - 2026-12-03
 
-**Plugin 0.58.16**
+**Plugin 0.58.17**
 
 Your studio's agent can now find the open-source pieces Homie is built on, in one place.
 
