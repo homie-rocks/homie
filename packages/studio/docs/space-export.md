@@ -9,7 +9,7 @@ A studio may name its own 3D space in `package.json`:
 The file is resolved from that string and from nothing else — not from a header, not from a filename
 convention. The loader reads `package.json` through the studio's own workspace, strips a leading `./`, and
 refuses an absolute path, an empty segment, or any `..` or dot-prefixed segment; the entry must equal the
-requested path exactly (`managed/src/identity/control.mjs:1295-1307`, read at `bb0a85e2`). A non-owner member of
+requested path exactly (`managed/src/identity/control.mjs:1295-1307`, read at `911fa035`). A non-owner member of
 a studio may read exactly two files — `package.json` and the one the export names (`:300`) — because the chat
 home loads those two before it draws anything of the studio's own.
 
@@ -38,6 +38,10 @@ never "the room".
 
 ## Provenance
 
-The loader above was read at source. The code that *draws* the space is cited by that comment as
-`box room3d/studio-code.ts:75-86` and was **not** read here (that clone's main could not be checked out), so the
-drawing side is cited, not verified.
+The loader above was read at source, at managed `911fa035`: `spaceSource` is
+`managed/src/identity/control.mjs:1295-1307`, and the two-file gate is `:300`.
+
+The site's side was read at box `5674c589`. `box sites/homie.rocks/src/chat/room3d/studio-code.ts:75-86` is the
+**loader**, not the drawing: it reads `package.json`, takes `exports["./space"]`, normalises it at `:81-84` — strip a
+leading `./`, then refuse an absolute path or any empty, `..` or dot-prefixed segment — and fetches that entry. What
+*draws* the space is `scene.ts` and `team-room.tsx` beside it; this document does not speak for them.
