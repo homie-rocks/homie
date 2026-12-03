@@ -17,6 +17,26 @@ To bring a studio up to date, tell Claude: "Upgrade my studio to the newest Homi
 `npx -y @homie-rocks/studio@latest upgrade`, which shows what's new since the version your studio pins (from this
 file) and what the upgrade would change, and changes nothing until you agree.
 
+## [0.58.33] - 2026-12-03
+
+**Plugin 0.58.16**
+
+Your studio's agent can now find the open-source pieces Homie is built on, in one place.
+
+### Added
+
+- `guides/stack/SKILL.md`: the 25 `@homie-rocks` packages and what each is for — the room, the netplay runtime, parts,
+  the asset pipeline — so an agent reaches for Homie's own published pieces instead of inventing a substitute.
+  `guides/game` and `guides/app` point at it, and guide discovery already reads the folder, so nothing else changed.
+- `docs/space-export.md`: the `./space` export is the studio's own declaration; the writer that publishes it is
+  Managed-only.
+
+### Changed
+
+- The setup-name refusal added in 0.58.32 is gone, with no replacement (the owner's call): a studio still carrying the
+  name it was made with is no longer stopped on your machine before publishing.
+- `studio_book`'s description is shorter and names the hold first (`data.id`, `hold_…`), the value the later calls take.
+
 ## [0.58.32] - 2026-11-28
 
 **Plugin 0.58.16**
