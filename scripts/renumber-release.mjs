@@ -27,6 +27,6 @@ const history = json('packages/studio/lib/template-history.json');
 const released = JSON.parse(main('packages/studio/lib/template-history.json'));
 if (old !== studio && !released.versions[old]) delete history.versions[old];
 writeFileSync('packages/studio/lib/template-history.json', JSON.stringify(history, null, 1) + '\n');
-for (const args of [['scripts/template.mjs'], ['scripts/studio-template-history.mjs'], ['scripts/changelog.mjs', '--sync']]) execFileSync(process.execPath, args, { stdio: 'inherit' });
+for (const args of [['scripts/template.mjs'], ['scripts/studio-template-history.mjs'], ['scripts/changelog.mjs', '--sync'], ['packages/studio/lib/build-identity.mjs', '--write']]) execFileSync(process.execPath, args, { stdio: 'inherit' });
 execFileSync('npm', ['install', '--package-lock-only', '--ignore-scripts'], { stdio: 'inherit' });
 console.log(`Studio ${studio}, plugin ${plugin}. Review git diff, then run the release gates.`);

@@ -25,6 +25,7 @@ for (const [name, args, studio, plugin] of [
     for (const script of ['template.mjs', 'studio-template-history.mjs', 'changelog.mjs']) {
       put(`scripts/${script}`, `import { appendFileSync } from 'node:fs'; appendFileSync('generators', ${JSON.stringify(script + '\n')});`);
     }
+    put('packages/studio/lib/build-identity.mjs', `import { appendFileSync } from 'node:fs'; appendFileSync('generators', ${JSON.stringify('build-identity.mjs\n')});`);
     copyFileSync(new URL('renumber-release.mjs', import.meta.url), join(root, 'scripts/renumber-release.mjs'));
     put('bin/git', `#!${process.execPath}\nconst ref=process.argv.at(-1);console.log(JSON.stringify(ref.endsWith('template-history.json')?{versions:{'0.9.0':{frozen:true}}}:{version:ref.includes('packages/studio/')?'2.0.0':'3.0.0'}));\n`, { mode: 0o755 });
     put('bin/npm', `#!${process.execPath}\nrequire('node:fs').writeFileSync('npm-args',JSON.stringify(process.argv.slice(2)));\n`, { mode: 0o755 });
@@ -38,7 +39,7 @@ for (const [name, args, studio, plugin] of [
     assert.ok(changelog.endsWith(released));
     assert.ok(changelog.includes('Based on main studio 1.0.1.'), 'base version in upgrade notes must not be renumbered');
     assert.deepEqual(json('packages/studio/lib/template-history.json'), { versions: { '0.9.0': { frozen: true } } });
-    assert.equal(readFileSync(join(root, 'generators'), 'utf8'), 'template.mjs\nstudio-template-history.mjs\nchangelog.mjs\n');
+    assert.equal(readFileSync(join(root, 'generators'), 'utf8'), 'template.mjs\nstudio-template-history.mjs\nchangelog.mjs\nbuild-identity.mjs\n');
     assert.deepEqual(json('npm-args'), ['install', '--package-lock-only', '--ignore-scripts']);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
