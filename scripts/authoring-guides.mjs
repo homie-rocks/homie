@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync,mkdirSync,readdirSync,rmSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {join,dirname} from 'node:path';
 const root=join(dirname(fileURLToPath(import.meta.url)),'..');
-for (const topic of ['game', 'app', 'plan', 'playtest', 'style', 'art', 'models', 'sound', 'video', 'music', 'parts', 'studio-setup', 'shop', 'servers', 'functions', 'office']) {
+for (const topic of ['stack', 'game', 'app', 'plan', 'playtest', 'style', 'art', 'models', 'sound', 'video', 'music', 'parts', 'studio-setup', 'shop', 'servers', 'functions', 'office']) {
 const source=join(root,'plugins/homie/skills',topic),out=join(root,'packages/studio/guides',topic);
 mkdirSync(out,{recursive:true});
 const names = readdirSync(source, {recursive:true}).filter(n=> /\.(md|mjs|json|js|html|css)$/.test(n));
