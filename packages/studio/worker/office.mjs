@@ -271,6 +271,41 @@ export async function ticketSub(env, game, ticket) {
   return same((await mac(key, `ticket|${game}|${m[1]}|${m[2]}`)).slice(0, 32), m[3]) ? m[2] : null;
 }
 
+/* ------------------------------------------------------------------ platform room tickets (minted by Managed) */
+
+/**
+ * A room ticket minted by Managed (`managed/src/identity/room-ticket.mjs`) and checked here: this studio, this game,
+ * this room, unexpired, signed by the platform key `HOMIE_ROOM_TICKET_PUBLIC` (the raw 32-byte Ed25519 public key as
+ * hex; a public key, not a secret). This is a different key from `office_key`: Managed cannot read a studio's D1, and
+ * the sealed Worker does not carry the stop key, so the only key both sides can hold is an asymmetric one. A studio
+ * with no `HOMIE_ROOM_TICKET_PUBLIC` answers `no-key`, so the self-hosted path is unaffected. Returns `{ok:true,
+ * name, jti}` or `{ok:false, reason}`. The ticket is a presence credential: its protection is the short TTL (the
+ * minter caps it at two minutes) plus the studio+game+room binding; `jti` is returned for a caller that wants to
+ * refuse a second use, and this function records nothing (it has no store).
+ */
+export async function verifyRoomTicket(env, ticket, { studio, game, room }, now = Date.now()) {
+  const publicHex = env?.HOMIE_ROOM_TICKET_PUBLIC;
+  if (!/^[a-f0-9]{64}$/i.test(String(publicHex ?? ''))) return { ok: false, reason: 'no-key' };
+  const parts = String(ticket ?? '').split('.');
+  if (parts.length !== 3 || parts[0] !== 'rt1' || !/^[A-Za-z0-9_-]{1,4000}$/.test(parts[1]) || !/^[A-Za-z0-9_-]{1,4000}$/.test(parts[2])) return { ok: false, reason: 'shape' };
+  let key;
+  try { key = await crypto.subtle.importKey('raw', hexBytes(String(publicHex).toLowerCase()), { name: 'Ed25519' }, false, ['verify']); }
+  catch { return { ok: false, reason: 'no-key' }; }
+  const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const signed = new TextEncoder().encode(`rt1.${parts[1]}`);
+  if (!(await crypto.subtle.verify({ name: 'Ed25519' }, key, unb64(parts[2]), signed))) return { ok: false, reason: 'signature' };
+  let c;
+  try { c = JSON.parse(new TextDecoder().decode(unb64(parts[1]))); } catch { return { ok: false, reason: 'shape' }; }
+  if (c?.v !== 1) return { ok: false, reason: 'shape' };
+  if (c.aud !== studio) return { ok: false, reason: 'studio' };
+  if (c.g !== game) return { ok: false, reason: 'game' };
+  if (c.r !== room) return { ok: false, reason: 'room' };
+  if (!Number.isSafeInteger(c.exp) || !Number.isSafeInteger(c.iat) || c.exp <= now || c.iat > now + 5000 || c.exp - c.iat > 300_000) return { ok: false, reason: 'expired' };
+  if (typeof c.n !== 'string' || !c.n || c.n.length > 64 || /[\u0000-\u001f\u007f]/.test(c.n)) return { ok: false, reason: 'name' };
+  if (!/^[a-f0-9]{32}$/.test(String(c.jti ?? ''))) return { ok: false, reason: 'shape' };
+  return { ok: true, name: c.n, jti: c.jti };
+}
+
 /** A control for one room, signed for the room's Table (NETPLAY.md section 15): valid one minute, once. */
 export async function signControl(env, { op, game, room, args = {} }) {
   const key = await officeKey(env);
