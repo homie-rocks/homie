@@ -97,7 +97,3 @@ Every line above was read at the commit named, not inferred from the working tre
 - **`@homie-rocks/studio@0.58.33`** (the published tarball, 670 files) — `exports["./space"]` absent; zero
   `"./space"` in its code outside this document and `CHANGELOG.md`; `lib/build.mjs` writes no `space/`; 47 tool
   entries in `lib/mcp-tools.mjs`, none about the space.
-
-One note for whoever edits managed next: managed's own comments cite `box room3d/studio-code.ts:81-84` and
-`:75-86`, which are stale at `703472cd` — the normalisation is `:264-266` and the loader `:247-274`. Left as a
-note because managed is not this package.
